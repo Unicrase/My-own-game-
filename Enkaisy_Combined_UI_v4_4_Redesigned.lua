@@ -16,6 +16,8 @@
 
 
 -- v4.2: Aim: исправлен Sticky (раньше не работал — цель обнулялась перед выбором), сглаживание упреждения (меньше дрожи), мёртвая зона и лимит скорости поворота камеры.
+-- v4.5: поиск в боковой панели находит отдельные настройки, папки и значения на русском/английском, включая ВЕРХНИЙ РЕГИСТР.
+--       Кнопка ? добавлена ко всем стандартным настройкам; справка показывает перевод на русский и английский.
 -- v4.4: UI audit: поиск по русским/английским синонимам, корректная навигация во вложенных списках Aim/FOV/Players,
 --       справки Interface, двуязычное пустое состояние поиска. Исходные CFG/AIMCFG/UICFG и сериализация сохранены.
 -- v4.0: Dynamic FOV (вкладка FOV): радиус круга и выбора цели зависит от дистанции (Linear / Smooth, мин/макс, дистанции, плавность, текущий радиус).
@@ -1560,16 +1562,20 @@ local function toggleCard(parent, text, order, getv, setv, desc)
 	local b = new("TextButton", {
 		Size = U(1, 0, 0, cardH), BackgroundColor3 = C.Card, Text = "", AutoButtonColor = false, LayoutOrder = order or 0,
 	}, parent)
+	b:SetAttribute("EnkaisySearchItem", true)
+	b:SetAttribute("EnkaisySearchTitle", text)
+	b:SetAttribute("EnkaisySettingKind", "toggle")
+	if desc then b:SetAttribute("EnkaisyHelpRU", desc) end
 	rr(b, 8)
 	hoverable(b, outline(b), {bg = C.Card, bgHover = C.Sel})
 	new("TextLabel", {
-		Size = U(1, -74, 0, desc and (TOUCH_UI and 38 or 30) or (cardH - 8)), Position = O(12, desc and 5 or 0), BackgroundTransparency = 1, Text = text,
+		Size = U(1, -100, 0, desc and (TOUCH_UI and 38 or 30) or (cardH - 8)), Position = O(12, desc and 5 or 0), BackgroundTransparency = 1, Text = text,
 		TextColor3 = C.W, Font = GM, TextSize = TOUCH_UI and 13 or 13, TextXAlignment = XL,
 		TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true, Active = false,
 	}, b)
 	if desc then
 		new("TextLabel", {
-			Size = U(1, -74, 0, TOUCH_UI and 54 or 42), Position = O(12, TOUCH_UI and 45 or 36), BackgroundTransparency = 1, Text = desc,
+			Size = U(1, -100, 0, TOUCH_UI and 54 or 42), Position = O(12, TOUCH_UI and 45 or 36), BackgroundTransparency = 1, Text = desc,
 			TextColor3 = C.Mut, Font = GM, TextSize = TOUCH_UI and 11 or 10, TextXAlignment = XL,
 			TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Active = false,
 		}, b)
@@ -1590,15 +1596,18 @@ local function cycleCard(parent, text, order, getv, nextv, isOn)
 	local b = new("TextButton", {
 		Size = U(1, 0, 0, TOUCH_UI and 64 or 48), BackgroundColor3 = C.Card, Text = "", AutoButtonColor = false, LayoutOrder = order or 0,
 	}, parent)
+	b:SetAttribute("EnkaisySearchItem", true)
+	b:SetAttribute("EnkaisySearchTitle", text)
+	b:SetAttribute("EnkaisySettingKind", "cycle")
 	rr(b, 8)
 	hoverable(b, outline(b), {bg = C.Card, bgHover = C.Sel})
 	new("TextLabel", {
-		Size = U(1, -104, 1, -8), Position = O(10, 4), BackgroundTransparency = 1, Text = text,
+		Name = "SettingTitle", Size = U(1, -122, 1, -8), Position = O(10, 4), BackgroundTransparency = 1, Text = text,
 		TextColor3 = C.W, Font = GM, TextSize = TOUCH_UI and 12 or 12, TextXAlignment = XL,
 		TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = true, Active = false,
 	}, b)
 	local pill = new("TextLabel", {
-		AnchorPoint = V2(1, 0.5), Position = U(1, -8, 0.5, 0), Size = O(0, 28), AutomaticSize = Enum.AutomaticSize.X,
+		Name = "SettingValue", AnchorPoint = V2(1, 0.5), Position = U(1, -8, 0.5, 0), Size = O(0, 28), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = C.Input, Text = "", TextColor3 = C.W, Font = GB, TextSize = 11, Active = false,
 	}, b)
 	new("UIPadding", {PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 11)}, pill)
@@ -1624,6 +1633,9 @@ end
 -- слайдер: название и значение сверху, дорожка и бегунок акцентного цвета, зона касания 32 px
 local function sliderCard(parent, title, order, min, max, getv, setv, fmt, step)
 	local f = new("Frame", {Size = U(1, 0, 0, TOUCH_UI and 88 or 68), BackgroundColor3 = C.Card, LayoutOrder = order or 0}, parent)
+	f:SetAttribute("EnkaisySearchItem", true)
+	f:SetAttribute("EnkaisySearchTitle", title)
+	f:SetAttribute("EnkaisySettingKind", "slider")
 	rr(f, 8)
 	local h = hoverable(f, outline(f))
 	new("TextLabel", {
@@ -1631,7 +1643,7 @@ local function sliderCard(parent, title, order, min, max, getv, setv, fmt, step)
 		Font = GM, TextSize = 12, TextXAlignment = XL, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center, Active = false,
 	}, f)
 	local val = new("TextLabel", {
-		Size = O(78, 22), AnchorPoint = V2(1, 0), Position = U(1, -12, 0, 7), BackgroundTransparency = 1, Text = "",
+		Name = "SettingValue", Size = O(52, 22), AnchorPoint = V2(1, 0), Position = U(1, -12, 0, 7), BackgroundTransparency = 1, Text = "",
 		TextColor3 = C.W, Font = GB, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, Active = false,
 	}, f)
 	local hit = new("Frame", {Size = U(1, -24, 0, 36), Position = O(12, TOUCH_UI and 46 or 32), BackgroundTransparency = 1, Active = true}, f)
@@ -3845,6 +3857,175 @@ local function bgFetch(src)
 	return a
 end
 
+-- ===== Двуязычные метки и поиск настроек =====
+local UI_SEARCH = {}
+UI_SEARCH.names = {
+	["ESP"] = "Подсветка игроков и NPC", ["Enabled"] = "Включено",
+	["Highlight"] = "Подсветка", ["Names"] = "Имена", ["HP bar"] = "Полоса здоровья", ["HP %"] = "Здоровье в процентах",
+	["Team check"] = "Проверка команды", ["Hide dead"] = "Скрывать погибших", ["Rainbow"] = "Радужная окраска", ["Display name"] = "Отображаемое имя",
+	["Distance"] = "Дистанция", ["HP color"] = "Цвет здоровья", ["Limit nearest"] = "Ограничить ближайшими", ["Hide native"] = "Скрыть стандартные элементы",
+	["Friends"] = "Друзья", ["Fill strength"] = "Интенсивность заливки", ["Outline opacity"] = "Непрозрачность обводки",
+	["Name size"] = "Размер имени", ["Name length"] = "Длина имени", ["Max distance"] = "Максимальная дистанция", ["Limit count"] = "Лимит количества",
+	["Team colors"] = "Цвета команд", ["Size by dist"] = "Размер по дистанции", ["Animations"] = "Анимации", ["FPS / ping"] = "FPS / пинг",
+	["FPS unlock"] = "Разблокировка FPS", ["FPS cap"] = "Лимит FPS", ["ESP update rate"] = "Частота обновления ESP",
+	["Aim on"] = "Включить наведение", ["Auto predict"] = "Автопредсказание", ["Float button"] = "Плавающая кнопка",
+	["Target lock"] = "Фиксация цели", ["Silent aim"] = "Бесшумное наведение", ["Triggerbot"] = "Автоматический выстрел",
+	["Multipoint"] = "Многоточечное наведение", ["Adv predict"] = "Продвинутое предсказание", ["Hitbox"] = "Хитбокс",
+	["Head hitbox"] = "Хитбокс головы", ["Hitbox size (studs)"] = "Размер хитбокса (студы)",
+	["Head hitbox size (studs)"] = "Размер хитбокса головы (студы)", ["Hitbox ESP"] = "Отображать хитбоксы",
+	["Visual preset"] = "Визуальный пресет", ["Show head"] = "Показывать голову", ["Show body"] = "Показывать тело",
+	["Only target"] = "Только цель", ["All targets"] = "Все цели", ["Outline = fill color"] = "Обводка = цвет заливки",
+	["Capture color"] = "Цвет захвата", ["Hitbox transparency"] = "Прозрачность хитбокса", ["Fill transparency"] = "Прозрачность заливки",
+	["Outline thickness (px)"] = "Толщина обводки (px)", ["Distance limit (studs)"] = "Лимит дистанции (студы)",
+	["Auto fallback"] = "Автопереход к следующей части", ["Return to main"] = "Вернуться к основной части", ["Main part"] = "Основная часть",
+	["Debug HUD"] = "Отладочный HUD", ["Edit aim point"] = "Изменить точку наведения", ["Select radius (silent), %"] = "Радиус выбора (silent), %",
+	["Lock release radius, %"] = "Радиус сброса фиксации, %", ["Trigger delay (sec)"] = "Задержка триггера (сек)",
+	["Trigger tolerance (% of screen)"] = "Допуск триггера (% экрана)", ["Smoothness (higher = faster)"] = "Плавность (выше = быстрее)",
+	["Manual predict (sec)"] = "Ручное упреждение (сек)", ["Auto predict bias (ms)"] = "Смещение автопредсказания (мс)",
+	["Sticky (lower = stickier)"] = "Удержание цели (ниже = сильнее)", ["FOV circle"] = "Круг поля зрения",
+	["Fill"] = "Заливка", ["Highlight on target"] = "Подсветка при захвате цели", ["FOV Size (diameter, % of screen)"] = "Размер FOV (диаметр, % экрана)",
+	["FOV Transparency"] = "Прозрачность FOV", ["FOV Thickness"] = "Толщина FOV", ["Dynamic FOV"] = "Динамический FOV",
+	["Invert (far = bigger)"] = "Инвертировать (дальше = больше)", ["Change mode"] = "Режим изменения", ["Min radius, % of screen"] = "Минимальный радиус (% экрана)",
+	["Max radius, % of screen"] = "Максимальный радиус (% экрана)", ["Start distance (studs)"] = "Начальная дистанция (студы)",
+	["Max-change distance (studs)"] = "Дистанция максимального изменения (студы)", ["Smoothing (higher = smoother)"] = "Сглаживание (выше = плавнее)",
+	["Target animation"] = "Анимация цели", ["Capture effect"] = "Эффект захвата", ["Lose effect"] = "Эффект потери цели",
+	["Animation style"] = "Стиль анимации", ["Animation speed"] = "Скорость анимации", ["Circle = aim area"] = "Круг = область наведения",
+	["Menu Scale (zoom)"] = "Масштаб меню", ["Menu Transparency"] = "Прозрачность меню", ["Background Transparency"] = "Прозрачность фона",
+	["Image Transparency"] = "Прозрачность изображения", ["Card Transparency (with image)"] = "Прозрачность карточек",
+	["UI Scale (buttons, HUD, key)"] = "Масштаб интерфейса (кнопки, HUD, ключ)", ["Corner Radius"] = "Радиус скругления",
+	["Background image"] = "Фоновое изображение", ["Image fit"] = "Вписывание изображения", ["UI theme"] = "Тема интерфейса",
+	["Enable Friendly Color"] = "Включить цвет союзников", ["Enable Enemy Color"] = "Включить цвет противников",
+	["Enable NPC Color"] = "Включить цвет NPC", ["Apply colors to all elements"] = "Применить цвета ко всем элементам",
+	["Show Tracers"] = "Показывать трассеры", ["Show Skeleton"] = "Показывать скелет", ["Team color preset"] = "Пресет цветов команд",
+	["Friendly color preset"] = "Пресет цвета союзников", ["Enemy color preset"] = "Пресет цвета противников",
+}
+UI_SEARCH.details = {
+	["Aim on"] = {ru = "Включает Aim Assist; плавающая кнопка AIM управляет тем же параметром.", en = "Enables aim assist. The floating AIM button controls the same setting."},
+	["Auto predict"] = {ru = "Оценивает движение цели и заранее корректирует точку наведения, чтобы компенсировать перемещение.", en = "Estimates target movement and leads the aim point to compensate for motion."},
+	["Float button"] = {ru = "Показывает или скрывает плавающую кнопку AIM на экране.", en = "Shows or hides the floating AIM button on the screen."},
+	["Target lock"] = {ru = "Удерживает выбранную цель, пока она подходит условиям. Используй Switch locked target, чтобы перейти к другой.", en = "Keeps the selected target while it remains eligible. Use Switch locked target to move to another one."},
+	["Silent aim"] = {ru = "Направляет выстрел к выбранной цели без поворота камеры. Сервер всё равно проверяет допустимое направление и оружие.", en = "Redirects a shot toward the selected target without turning the camera. The server still validates the allowed direction and weapon."},
+	["Triggerbot"] = {ru = "Автоматически стреляет, когда цель попадает в луч, хитбокс или заданный допуск. Наведение Aim для этого не обязательно.", en = "Fires automatically when a target enters the ray, hitbox, or configured tolerance. Aim assist is not required."},
+	["Multipoint"] = {ru = "Проверяет несколько точек вокруг цели, чтобы выбрать доступную точку, если основная закрыта.", en = "Checks multiple points around a target so another visible point can be used when the primary point is blocked."},
+	["Outline = fill color"] = {ru = "Обводка использует цвет заливки головы или тела. Если выключено, используется отдельный цвет Outline.", en = "Uses the head or body fill color for the outline. When off, the separate Outline color is used."},
+	["Capture color"] = {ru = "Плавно меняет цвет рамки захваченной цели на Locked; эффект сильнее для тела и слабее для головы.", en = "Gradually changes the captured target's outline to the Locked color; the effect is stronger on the body than on the head."},
+	["Auto fallback"] = {ru = "Если основная часть тела закрыта, автоматически выбирает следующую доступную часть.", en = "Automatically uses the next available body part when the main part is blocked."},
+	["Return to main"] = {ru = "Когда основная часть тела снова видна, возвращает выбор к ней.", en = "Returns selection to the main body part when it becomes visible again."},
+	["Adv predict"] = {ru = "Учитывает скорость и ускорение цели, прыжок или падение и параметры падения пули. Для баллистики нужны BulletSpeed и BulletGravity у Tool.", en = "Uses target velocity and acceleration, jumping or falling, and projectile drop. Ballistic prediction requires BulletSpeed and BulletGravity attributes on the Tool."},
+
+	["Hitbox"] = {ru = "Включает серверно-проверяемое расширение области попадания по телу; размер ограничивается сервером.", en = "Enables server-validated expansion of the body hit area. The server enforces the size limit."},
+	["Head hitbox"] = {ru = "Включает отдельное серверно-проверяемое расширение области попадания по голове.", en = "Enables a separate server-validated expansion of the head hit area."},
+	["Hitbox ESP"] = {ru = "Рисует визуальные рамки хитбоксов. Это только отображение и не меняет размеры или попадания.", en = "Draws visual hitbox outlines only; it does not change hitbox sizes or hit detection."},
+	["FOV circle"] = {ru = "Показывает круг области выбора цели, пока Aim включён.", en = "Shows the target-selection FOV circle while Aim is enabled."},
+	["Fill"] = {ru = "Заливает область внутри круга FOV.", en = "Fills the area inside the FOV circle."},
+	["Highlight on target"] = {ru = "Меняет цвет круга на зелёный, когда цель захвачена.", en = "Turns the circle green while a target is acquired."},
+	["Invert (far = bigger)"] = {ru = "Меняет направление изменения радиуса: выключено — ближе больше, включено — дальше больше.", en = "Reverses how radius changes with distance: off makes it larger nearby; on makes it larger farther away."},
+	["Capture effect"] = {ru = "Добавляет вспышку и сжатие индикатора при захвате или смене цели.", en = "Adds a flash and contraction to the indicator when a target is acquired or switched."},
+	["Lose effect"] = {ru = "Добавляет красное расширение индикатора при потере цели.", en = "Adds a red expansion effect to the indicator when the target is lost."},
+	["Target animation"] = {ru = "Показывает анимационный индикатор при появлении, смене, захвате или потере цели.", en = "Shows an animated indicator when a target appears, changes, is acquired, or is lost."},
+
+	["Circle = aim area"] = {ru = "Связывает положение круга с точкой наведения. Если выключено, круг можно двигать отдельно; логическая точка наведения не меняется.", en = "Links the circle position to the aim point. When off, the circle can move independently and the logical aim point stays unchanged."},
+	["Enable Friendly Color"] = {ru = "Использует палитру Friendly для союзников; отображение зависит от Team check.", en = "Uses the Friendly palette for teammates; visibility also depends on Team check."},
+	["Enable Enemy Color"] = {ru = "Использует палитру Enemy для игроков из других команд.", en = "Uses the Enemy palette for players on other teams."},
+	["Enable NPC Color"] = {ru = "Использует отдельную палитру NPC для нейтральных NPC.", en = "Uses the separate NPC palette for neutral NPCs."},
+	["Apply colors to all elements"] = {ru = "Применяет цвет команды ко всем элементам ESP: заливке, боксу, имени, скелету и трассерам.", en = "Applies the team color to all ESP elements: fill, box, name, skeleton, and tracers."},
+	["Show Tracers"] = {ru = "Рисует линии от выбранной точки экрана к целям, используя цвет Tracer.", en = "Draws lines from the chosen screen point to targets using the Tracer color."},
+	["Show Skeleton"] = {ru = "Показывает линии скелета цели с цветом Skeleton.", en = "Displays the target skeleton lines using the Skeleton color."},
+	["Team colors"] = {ru = "Включает применение цветов команд к ESP для игроков с назначенной командой.", en = "Applies team colors to ESP for players who have a team assigned."},
+	["Size by dist"] = {ru = "Масштабирует элементы ESP в зависимости от расстояния до цели.", en = "Scales ESP elements according to the target's distance."},
+	["Animations"] = {ru = "Включает или отключает анимационные переходы интерфейса и визуальных элементов.", en = "Enables or disables animated transitions for interface and visual elements."},
+	["FPS / ping"] = {ru = "Показывает или скрывает FPS и сетевой ping в нижней части меню.", en = "Shows or hides the FPS and network ping indicators in the menu footer."},
+	["FPS unlock"] = {ru = "Включает применение выбранного лимита FPS. Если выключено, FPS cap не управляет ограничителем.", en = "Enables the selected FPS cap. When off, FPS cap does not control the frame limiter."},
+	["FPS cap"] = {ru = "Переключает предел кадров по доступным значениям. Max означает отсутствие заданного числового лимита; настройка действует при FPS unlock.", en = "Cycles through the available frame limits. Max means no numeric cap; this setting is applied when FPS unlock is enabled."},
+	["ESP update rate"] = {ru = "Задаёт частоту обновления ESP-подписей, HP-баров и рангов: 60, 30, 20 или 10 Гц. Меньшая частота снижает нагрузку.", en = "Sets how often ESP labels, health bars, and ranks update: 60, 30, 20, or 10 Hz. Lower rates reduce workload."},
+	["Low-end preset"] = {ru = "Отключает анимации и масштабирование по расстоянию, включает лимит 12 ближайших целей и устанавливает ESP 20 Гц.", en = "Disables animations and distance scaling, limits the display to the 12 nearest targets, and sets ESP to 20 Hz."},
+	["Menu Scale (zoom)"] = {ru = "Изменяет общий масштаб главного окна меню. Сохранённый размер окна при этом не сбрасывается.", en = "Changes the overall scale of the main menu window without resetting its saved size."},
+	["Menu Transparency"] = {ru = "Регулирует прозрачность окна меню, не меняя текст и плавающие элементы.", en = "Adjusts menu-window transparency without changing text or floating elements."},
+	["Background Transparency"] = {ru = "Регулирует прозрачность фоновых областей окна.", en = "Adjusts the transparency of the menu's background surfaces."},
+	["Image Transparency"] = {ru = "Изменяет прозрачность фоновой картинки, не затрагивая карточки и текст.", en = "Changes the background image transparency without affecting cards or text."},
+	["Card Transparency (with image)"] = {ru = "Настраивает прозрачность карточек и полей поверх фоновой картинки.", en = "Adjusts the transparency of cards and input fields over the background image."},
+	["UI Scale (buttons, HUD, key)"] = {ru = "Меняет масштаб плавающих элементов: кнопок AIM и открытия меню, HUD и окна ключа.", en = "Changes the scale of floating elements: AIM and menu buttons, the HUD, and the key window."},
+	["Corner Radius"] = {ru = "Меняет радиус скругления углов карточек и элементов интерфейса.", en = "Changes the corner-rounding radius of cards and interface elements."},
+	["Background image"] = {ru = "Вставь Roblox asset ID или поддерживаемую ссылку на изображение. Apply применяет фон, Clear удаляет его.", en = "Enter a Roblox asset ID or a supported image URL. Apply sets the background; Clear removes it."},
+	["Image fit"] = {ru = "Crop заполняет область с обрезкой краёв, Fit показывает всё изображение, Stretch растягивает его под размер окна.", en = "Crop fills the area and trims edges, Fit shows the whole image, and Stretch resizes it to the window."},
+	["UI theme"] = {ru = "Выбирает встроенную цветовую тему меню. Accent Color настраивается отдельно.", en = "Selects a built-in menu color theme. Accent Color is configured separately."},
+}
+UI_SEARCH.aliases = {
+	{"highlight", "подсветка"}, {"names", "имена"}, {"health", "здоровье"}, {"hp", "здоровье"},
+	{"team", "команда"}, {"color", "цвет"}, {"distance", "расстояние"}, {"size", "размер"},
+	{"animations", "анимации"}, {"friends", "друзья"}, {"limit", "лимит"}, {"nearest", "ближайшие"},
+	{"fps", "кадры"}, {"ping", "пинг"}, {"update rate", "частота обновления"},
+	{"interface", "интерфейс"}, {"appearance", "внешний вид"}, {"transparency", "прозрачность"}, {"background", "фон"},
+	{"aim", "прицел"}, {"fov", "поле зрения"}, {"npc", "нпс"}, {"player", "игрок"},
+	{"outline", "обводка"}, {"tracer", "трассер"}, {"skeleton", "скелет"}, {"box", "рамка"},
+	{"circle", "круг"}, {"radius", "радиус"}, {"thickness", "толщина"}, {"opacity", "непрозрачность"},
+	{"scale", "масштаб"}, {"menu", "меню"}, {"filter", "фильтр"}, {"prediction", "предсказание"},
+	{"enabled", "включено"}, {"disabled", "выключено"}, {"range", "дальность"},
+	{"toggle", "переключатель"}, {"slider", "ползунок"}, {"reset", "сброс"},
+	{"target", "цель"}, {"position", "положение"}, {"visual", "визуальный"}, {"performance", "производительность"},
+	{"menu scale", "масштаб меню"}, {"menu transparency", "прозрачность меню"},
+	{"background transparency", "прозрачность фона"}, {"image transparency", "прозрачность изображения"},
+	{"card transparency", "прозрачность карточек"}, {"ui scale", "масштаб интерфейса"},
+	{"corner radius", "радиус скругления"}, {"accent color", "цвет акцента"},
+	{"team colors", "цвета команд"}, {"size by dist", "размер по дистанции"},
+	{"fps cap", "лимит кадров"}, {"fps unlock", "разблокировка fps"},
+	{"esp update rate", "частота обновления esp"}, {"low-end preset", "режим слабого устройства"},
+	{"limit nearest", "лимит ближайших"}, {"max distance", "максимальная дистанция"},
+	{"target lock", "фиксация цели"}, {"silent aim", "бесшумное наведение"},
+	{"triggerbot", "автоматический выстрел"}, {"head hitbox", "хитбокс головы"},
+	{"dynamic fov", "динамическое поле зрения"}, {"fov circle", "круг поля зрения"},
+	{"target animation", "анимация цели"}, {"circle aim area", "круг область наведения"},
+}
+UI_SEARCH.tabAliases = {
+	Main = "основное главная", Color = "цвет цвета палитра", Sizes = "размеры размер",
+	Extra = "дополнительно фильтры", Players = "игроки игрок", Aim = "прицел наведение",
+	FOV = "поле зрения радиус", Interface = "интерфейс внешний вид оформление",
+	Visual = "визуал визуальное производительность",
+}
+UI_SEARCH.tabGroups = {
+	Main = "ESP", Color = "ESP", Sizes = "ESP", Extra = "ESP", Players = "ESP",
+	Aim = "AIM", FOV = "AIM", Interface = "SETTINGS", Visual = "SETTINGS",
+}
+UI_SEARCH.groupAliases = {ESP = "подсветка", AIM = "наведение прицел", SETTINGS = "настройки интерфейс"}
+UI_SEARCH.normalize = function(value)
+	local text = string.lower(tostring(value or ""))
+	-- string.lower is ASCII-only in Luau; fold Cyrillic capitals as well so uppercase Russian queries work.
+	local ok, folded = pcall(function()
+		local chars = {}
+		for _, codepoint in utf8.codes(text) do
+			if codepoint >= 0x0400 and codepoint <= 0x040F then
+				codepoint += 0x50
+			elseif codepoint >= 0x0410 and codepoint <= 0x042F then
+				codepoint += 0x20
+			end
+			table.insert(chars, utf8.char(codepoint))
+		end
+		return table.concat(chars)
+	end)
+	if ok then text = folded end
+	text = text:gsub("[%p_]+", " "):gsub("%s+", " ")
+	return text:gsub("^%s+", ""):gsub("%s+$", "")
+end
+UI_SEARCH.expand = function(value)
+	local hay = UI_SEARCH.normalize(value)
+	local source = hay
+	local function addAlias(enValue, ruValue)
+		local en, ru = UI_SEARCH.normalize(enValue), UI_SEARCH.normalize(ruValue)
+		if en ~= "" and ru ~= "" and (source:find(en, 1, true) or source:find(ru, 1, true)) then
+			hay ..= " " .. en .. " " .. ru
+		end
+	end
+	for _, pair in UI_SEARCH.aliases do addAlias(pair[1], pair[2]) end
+	for en, ru in UI_SEARCH.names do addAlias(en, ru) end
+	return hay
+end
+UI_SEARCH.matches = function(hay, query)
+	for word in query:gmatch("%S+") do
+		if not hay:find(word, 1, true) then return false end
+	end
+	return true
+end
+
 -- ===== Главное меню =====
 local stop
 local function startMain()
@@ -3940,7 +4121,7 @@ local function startMain()
 		end
 		return c, dot
 	end
-	headChip("v3.4", -56)
+	headChip("v4.5", -56)
 	local _, aimDot = headChip("AIM", -110, true)
 	local _, espDot = headChip("ESP", -168, true)
 	local close = new("TextButton", {
@@ -4324,14 +4505,17 @@ local function startMain()
 	local toggle = new("TextButton", {
 		Size = U(1, 0, 0, 46), BackgroundColor3 = C.Card, Text = "", AutoButtonColor = false, LayoutOrder = 1,
 	}, pm)
+	toggle:SetAttribute("EnkaisySearchItem", true)
+	toggle:SetAttribute("EnkaisySearchTitle", "ESP")
+	toggle:SetAttribute("EnkaisySettingKind", "toggle")
 	rr(toggle, 8)
 	hoverable(toggle, outline(toggle), {bg = C.Card, bgHover = C.Sel})
 	local tLbl = new("TextLabel", {
-		Size = U(1, -72, 0, 18), Position = O(12, 6), BackgroundTransparency = 1,
+		Size = U(1, -102, 0, 18), Position = O(12, 6), BackgroundTransparency = 1,
 		Font = GB, TextSize = 13, TextColor3 = C.W, TextXAlignment = XL, Active = false,
 	}, toggle)
 	new("TextLabel", {
-		Size = U(1, -72, 0, 14), Position = O(12, 25), BackgroundTransparency = 1, Text = "Подсветка игроков и NPC",
+		Size = U(1, -102, 0, 14), Position = O(12, 25), BackgroundTransparency = 1, Text = "Подсветка игроков и NPC",
 		TextColor3 = C.Mut, Font = GM, TextSize = 10, TextXAlignment = XL, Active = false,
 	}, toggle)
 	local tsw, tpaint = makeSwitch(toggle)
@@ -4373,7 +4557,6 @@ local function startMain()
 	end
 
 	-- список переключателей из CFG: {название, ключ, колбэк}
-	local addHelp
 	local pendingHelp = {}
 	local function makeChips(parent, list)
 		for i, d in list do
@@ -5134,15 +5317,17 @@ local function startMain()
 	end
 
 	-- ===== Глобальный поиск настроек + компактные справки =====
+	do
+	local searchClearSize = TOUCH_UI and 26 or 28
 	local searchBox = new("TextBox", {
-		Size = U(1, -42, 0, TOUCH_UI and 42 or 36), Position = O(4, 7), BackgroundColor3 = C.Input,
+		Size = U(1, -(searchClearSize + 12), 0, TOUCH_UI and 42 or 36), Position = O(4, 7), BackgroundColor3 = C.Input,
 		Text = "", PlaceholderText = "Поиск / Search…", PlaceholderColor3 = C.Mut,
-		TextColor3 = C.W, Font = GM, TextSize = 11, ClearTextOnFocus = false,
+		TextColor3 = C.W, Font = GM, TextSize = TOUCH_UI and 10 or 11, ClearTextOnFocus = false,
 		TextXAlignment = XL, BorderSizePixel = 0, ZIndex = 8,
 	}, side)
 	rr(searchBox, 7); outline(searchBox, OUT.Soft)
 	local clearSearch = new("TextButton", {
-		Size = O(TOUCH_UI and 40 or 34, TOUCH_UI and 42 or 36), Position = U(1, TOUCH_UI and -44 or -38, 0, 7), BackgroundColor3 = C.Input,
+		Size = O(searchClearSize, TOUCH_UI and 42 or 36), Position = U(1, -(searchClearSize + 4), 0, 7), BackgroundColor3 = C.Input,
 		Text = "×", TextColor3 = C.Mut, Font = GB, TextSize = 18, AutoButtonColor = false, ZIndex = 8,
 	}, side)
 	rr(clearSearch, 7); outline(clearSearch, OUT.Soft)
@@ -5175,10 +5360,11 @@ local function startMain()
 	local function pageTarget(tab, item)
 		show(tab)
 		local pg = pages[tab]
-		local scroll = pageScroll(tab, pg)
+		local scroll = item:IsA("ScrollingFrame") and item or item:FindFirstAncestorWhichIsA("ScrollingFrame")
+		scroll = scroll or pageScroll(tab, pg)
 		if not scroll then return end
 		local target = item
-		if not item:IsDescendantOf(scroll) then
+		if not item:IsDescendantOf(scroll) and item ~= scroll then
 			if scroll:IsDescendantOf(item) then
 				target = scroll
 			else
@@ -5188,63 +5374,34 @@ local function startMain()
 		local y = target.AbsolutePosition.Y - scroll.AbsolutePosition.Y + scroll.CanvasPosition.Y - 2
 		scroll.CanvasPosition = Vector2.new(0, math.max(0, y))
 	end
-	local SEARCH_ALIASES = {
-		{"highlight", "подсветка"}, {"names", "имена"}, {"health", "здоровье"}, {"hp", "здоровье"},
-		{"team", "команда"}, {"color", "цвет"}, {"distance", "расстояние"}, {"size", "размер"},
-		{"animations", "анимации"}, {"friends", "друзья"}, {"limit", "лимит"}, {"nearest", "ближайшие"},
-		{"fps", "кадры"}, {"ping", "пинг"}, {"update rate", "частота обновления"},
-		{"interface", "интерфейс"}, {"appearance", "внешний вид"}, {"transparency", "прозрачность"}, {"background", "фон"},
-		{"aim", "прицел"}, {"fov", "поле зрения"}, {"npc", "нпс"}, {"player", "игрок"},
-		{"outline", "обводка"}, {"tracer", "трассер"}, {"skeleton", "скелет"}, {"box", "рамка"},
-		{"circle", "круг"}, {"radius", "радиус"}, {"thickness", "толщина"}, {"opacity", "непрозрачность"},
-		{"scale", "масштаб"}, {"menu", "меню"}, {"filter", "фильтр"}, {"prediction", "предсказание"},
-		{"enabled", "включено"}, {"disabled", "выключено"}, {"range", "дальность"},
-		{"toggle", "переключатель"}, {"slider", "ползунок"}, {"reset", "сброс"},
-		{"target", "цель"}, {"position", "положение"}, {"visual", "визуальный"}, {"performance", "производительность"},
-		{"menu scale", "масштаб меню"}, {"menu transparency", "прозрачность меню"},
-		{"background transparency", "прозрачность фона"}, {"image transparency", "прозрачность изображения"},
-		{"card transparency", "прозрачность карточек"}, {"ui scale", "масштаб интерфейса"},
-		{"corner radius", "радиус скругления"}, {"accent color", "цвет акцента"},
-		{"team colors", "цвета команд"}, {"size by dist", "размер по дистанции"},
-		{"fps cap", "лимит кадров"}, {"fps unlock", "разблокировка fps"},
-		{"esp update rate", "частота обновления esp"}, {"low-end preset", "режим слабого устройства"},
-		{"limit nearest", "лимит ближайших"}, {"max distance", "максимальная дистанция"},
-		{"target lock", "фиксация цели"}, {"silent aim", "бесшумное наведение"},
-		{"triggerbot", "автоматический выстрел"}, {"head hitbox", "хитбокс головы"},
-		{"dynamic fov", "динамическое поле зрения"}, {"fov circle", "круг поля зрения"},
-		{"target animation", "анимация цели"}, {"circle aim area", "круг область наведения"},
-	}
-	local TAB_ALIASES = {
-		Main = "основное главная", Color = "цвет цвета палитра", Sizes = "размеры размер",
-		Extra = "дополнительно фильтры", Players = "игроки игрок", Aim = "прицел наведение",
-		FOV = "поле зрения радиус", Interface = "интерфейс внешний вид оформление",
-		Visual = "визуал визуальное производительность",
-	}
-	local function normalizeSearch(value)
-		local text = string.lower(tostring(value or ""))
-		text = text:gsub("[%p_]+", " "):gsub("%s+", " ")
-		return text:gsub("^%s+", ""):gsub("%s+$", "")
-	end
-	local function expandSearchHaystack(value)
-		local hay = normalizeSearch(value)
-		local source = hay
-		for _, pair in SEARCH_ALIASES do
-			local en, ru = normalizeSearch(pair[1]), normalizeSearch(pair[2])
-			if source:find(en, 1, true) or source:find(ru, 1, true) then
-				hay ..= " " .. en .. " " .. ru
+	local function searchItems(root)
+		local items, added, hasSearchableDescendant = {}, {}, {}
+		local function add(item)
+			if item and item:IsA("GuiObject") and not item:IsA("UIListLayout") and not item:IsA("UIPadding") and not added[item] then
+				added[item] = true
+				table.insert(items, item)
 			end
 		end
-		return hay
-	end
-	local function queryMatches(hay, query)
-		for word in query:gmatch("%S+") do
-			if not hay:find(word, 1, true) then return false end
+		for _, item in root:GetDescendants() do
+			if item:IsA("GuiObject") and item:GetAttribute("EnkaisySearchItem") == true then
+				add(item)
+				local ancestor = item.Parent
+				while ancestor do
+					hasSearchableDescendant[ancestor] = true
+					if ancestor == root then break end
+					ancestor = ancestor.Parent
+				end
+			end
 		end
-		return true
+		-- Оставляем доступными старые и специальные карточки, которые ещё не помечены как настройки.
+		for _, item in root:GetChildren() do
+			if item:IsA("GuiObject") and not hasSearchableDescendant[item] then add(item) end
+		end
+		return items
 	end
 	local function runSearch(query)
 		clearResults()
-		query = normalizeSearch(query)
+		query = UI_SEARCH.normalize(query)
 		local searching = query ~= ""
 		tabsHolder.Visible, results.Visible = not searching, searching
 		if not searching then return end
@@ -5253,32 +5410,35 @@ local function startMain()
 			local pg = pages[tab]
 			if pg then
 				local root = searchRoot(tab, pg)
-				for _, item in root:GetChildren() do
-					if item:IsA("GuiObject") and not item:IsA("UIListLayout") and not item:IsA("UIPadding") then
-						local bits = {}
-						if (item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox")) and item.Text ~= "" then table.insert(bits, item.Text) end
-						for _, d in item:GetDescendants() do
-							if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
-								if d.Text and d.Text ~= "" then table.insert(bits, d.Text) end
-							end
+				for _, item in searchItems(root) do
+					local bits = {}
+					if (item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox")) and item.Text ~= "" then table.insert(bits, item.Text) end
+					for _, d in item:GetDescendants() do
+						if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+							if d.Text and d.Text ~= "" then table.insert(bits, d.Text) end
 						end
-						local raw = table.concat(bits, " ") .. " " .. (SUB[tab] or "") .. " " .. (TAB_ALIASES[tab] or "")
-						local hay = expandSearchHaystack(raw)
-						if queryMatches(hay, query) then
-							found += 1
-							local title = bits[1] or tab
-							local b = new("TextButton", {
-								Size = U(1, 0, 0, TOUCH_UI and 72 or 54), BackgroundColor3 = C.Card, Text = "", AutoButtonColor = false,
-								LayoutOrder = found, ZIndex = 10,
-							}, results)
-							rr(b, 6); outline(b, OUT.Soft)
-							new("TextLabel", {Size = U(1, -12, 0, TOUCH_UI and 42 or 28), Position = O(7, 3), BackgroundTransparency = 1,
-								Text = title, TextColor3 = C.W, Font = GB, TextSize = 12, TextXAlignment = XL,
-								TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Active = false, ZIndex = 11}, b)
-							new("TextLabel", {Size = U(1, -12, 0, 14), Position = O(7, TOUCH_UI and 48 or 32), BackgroundTransparency = 1,
-								Text = tab, TextColor3 = C.Mut, Font = GM, TextSize = 9, TextXAlignment = XL, Active = false, ZIndex = 11}, b)
-							on(b.Activated, function() searchBox.Text = ""; runSearch(""); pageTarget(tab, item) end)
-						end
+					end
+					local title = item:GetAttribute("EnkaisySearchTitle") or bits[1] or tab
+					local localTitle = UI_SEARCH.names[title] or ""
+					local details = UI_SEARCH.details[title]
+					local helpRu = item:GetAttribute("EnkaisyHelpRU") or (details and details.ru) or ""
+					local helpEn = (details and details.en) or ""
+					local group = UI_SEARCH.tabGroups[tab] or ""
+					local raw = table.concat({table.concat(bits, " "), title, localTitle, helpRu, helpEn, tab, SUB[tab] or "", UI_SEARCH.tabAliases[tab] or "", group, UI_SEARCH.groupAliases[group] or ""}, " ")
+					local hay = UI_SEARCH.expand(raw)
+					if UI_SEARCH.matches(hay, query) then
+						found += 1
+						local b = new("TextButton", {
+							Size = U(1, 0, 0, TOUCH_UI and 72 or 54), BackgroundColor3 = C.Card, Text = "", AutoButtonColor = false,
+							LayoutOrder = found, ZIndex = 10,
+						}, results)
+						rr(b, 6); outline(b, OUT.Soft)
+						new("TextLabel", {Size = U(1, -12, 0, TOUCH_UI and 42 or 28), Position = O(7, 3), BackgroundTransparency = 1,
+							Text = title, TextColor3 = C.W, Font = GB, TextSize = 12, TextXAlignment = XL,
+							TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Active = false, ZIndex = 11}, b)
+						new("TextLabel", {Size = U(1, -12, 0, 14), Position = O(7, TOUCH_UI and 48 or 32), BackgroundTransparency = 1,
+							Text = tab, TextColor3 = C.Mut, Font = GM, TextSize = 9, TextXAlignment = XL, Active = false, ZIndex = 11}, b)
+						on(b.Activated, function() searchBox.Text = ""; runSearch(""); pageTarget(tab, item) end)
 					end
 				end
 			end
@@ -5291,24 +5451,71 @@ local function startMain()
 	on(searchBox:GetPropertyChangedSignal("Text"), function() runSearch(searchBox.Text) end)
 	on(clearSearch.Activated, function() searchBox.Text = ""; runSearch("") end)
 
-	addHelp = function(parent, heading, body)
-		if not parent or not parent:IsA("GuiObject") then return end
-		local q = new("TextButton", {Size = O(22, 22), AnchorPoint = V2(1, 0), Position = U(1, -76, 0, 5),
-			BackgroundColor3 = C.Input, Text = "?", TextColor3 = C.Mut, Font = GB, TextSize = 12,
-			AutoButtonColor = false, ZIndex = 6}, parent)
+	local function fallbackHelp(heading, kind)
+		local localName = UI_SEARCH.names[heading] or heading
+		if kind == "toggle" then
+			return "Включает или отключает параметр «" .. localName .. "».", "Turns the “" .. heading .. "” option on or off."
+		elseif kind == "slider" then
+			return "Настраивает параметр «" .. localName .. "»; текущее значение показано справа.", "Adjusts the “" .. heading .. "” slider; the current value is shown on the right."
+		elseif kind == "cycle" then
+			return "Переключает доступные значения параметра «" .. localName .. "»; текущее значение показано справа.", "Cycles through the available “" .. heading .. "” values; the current value is shown on the right."
+		end
+		return "Открывает действие «" .. localName .. "».", "Runs the “" .. heading .. "” action."
+	end
+	local addHelp
+	addHelp = function(parent, heading, bodyRu, bodyEn)
+		if not parent or not parent:IsA("GuiObject") or parent:GetAttribute("EnkaisyHelpAdded") then return end
+		parent:SetAttribute("EnkaisyHelpAdded", true)
+		local kind = parent:GetAttribute("EnkaisySettingKind")
+		local details = UI_SEARCH.details[heading]
+		local defaultRu, defaultEn = fallbackHelp(heading, kind)
+		local ru = (details and details.ru) or bodyRu or parent:GetAttribute("EnkaisyHelpRU") or defaultRu
+		local en = bodyEn or (details and details.en) or defaultEn
+		local ruTitle = UI_SEARCH.names[heading]
+		local title = ruTitle and ruTitle ~= heading and (heading .. " / " .. ruTitle) or heading
+		local body = "РУССКИЙ\n" .. ru .. "\n\nENGLISH\n" .. en
+		local compactHelp = kind == "toggle" or kind == "slider" or kind == "cycle"
+		local q = new("TextButton", {
+			Name = "HelpButton", Size = compactHelp and O(18, 18) or O(22, 22), AnchorPoint = V2(1, 0), Position = U(1, -76, 0, 5),
+			BackgroundColor3 = C.Input, Text = "?", TextColor3 = C.Acc, Font = GB, TextSize = compactHelp and 11 or 12,
+			AutoButtonColor = false, ZIndex = 6,
+		}, parent)
+		if kind == "toggle" then
+			q.AnchorPoint, q.Position = V2(1, 0.5), U(1, -70, 0.5, 0)
+		elseif kind == "slider" then
+			q.AnchorPoint, q.Position = V2(1, 0), U(1, -70, 0, 5)
+		elseif kind == "cycle" then
+			q.AnchorPoint = V2(1, 0.5)
+			local value = parent:FindFirstChild("SettingValue")
+			local function placeCycleHelp()
+				local scaleFactor = math.max(scale.Scale, 0.01)
+				local absoluteWidth = value and value.AbsoluteSize.X / scaleFactor or 0
+				local valueWidth = value and math.max(value.TextBounds.X + 22, absoluteWidth) or 62
+				if valueWidth <= 22 then valueWidth = 62 end
+				local titleLabel = parent:FindFirstChild("SettingTitle")
+				if titleLabel then titleLabel.Size = U(1, -(46 + valueWidth), 1, -8) end
+				q.Position = U(1, -14 - valueWidth, 0.5, 0)
+			end
+			placeCycleHelp()
+			if value then
+				on(value:GetPropertyChangedSignal("Text"), placeCycleHelp)
+				on(value:GetPropertyChangedSignal("TextBounds"), placeCycleHelp)
+				on(value:GetPropertyChangedSignal("AbsoluteSize"), placeCycleHelp)
+			end
+		end
 		rr(q, 11); outline(q, OUT.Soft)
 		on(q.Activated, function()
-			local shade = new("Frame", {Size = S(1, 1), BackgroundColor3 = C.B, BackgroundTransparency = 0.55, ZIndex = 40}, panel)
+			local shade = new("Frame", {Size = S(1, 1), BackgroundColor3 = C.B, BackgroundTransparency = 0.55, Active = true, ZIndex = 40}, panel)
 			local pop = new("Frame", {Size = U(0.92, 0, 0, TOUCH_UI and 224 or 176), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.5, 0),
 				BackgroundColor3 = C.Card, ZIndex = 41}, panel)
 			rr(pop, 9); outline(pop, OUT.Active)
 			new("TextLabel", {Size = U(1, -48, 0, 30), Position = O(12, 8), BackgroundTransparency = 1,
-				Text = heading, TextColor3 = C.W, Font = GB, TextSize = 12, TextXAlignment = XL, TextWrapped = true, ZIndex = 42}, pop)
+				Text = title, TextColor3 = C.W, Font = GB, TextSize = 12, TextXAlignment = XL, TextWrapped = true, ZIndex = 42}, pop)
 			local helpScroll = new("ScrollingFrame", {Size = U(1, -24, 1, -54), Position = O(12, 42),
 				BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = TOUCH_UI and 3 or 2,
 				ScrollBarImageColor3 = C.Mut, CanvasSize = U(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 42}, pop)
-			local helpText = new("TextLabel", {Size = U(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			new("TextLabel", {Size = U(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1, Text = body, TextColor3 = C.Mut, Font = GM,
 				TextSize = TOUCH_UI and 12 or 10, TextWrapped = true, TextXAlignment = XL,
 				TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 42}, helpScroll)
@@ -5319,19 +5526,26 @@ local function startMain()
 			on(x.Activated, closeHelp); on(shade.InputBegan, closeHelp)
 		end)
 	end
-	for _, h in pendingHelp do addHelp(h[1], h[2], h[3]) end
-	-- Справки привязаны к фактическому смыслу этих параметров в коде.
-	for _, item in pages.Visual:GetChildren() do
-		if item:IsA("GuiObject") then
-			local labels = {}
-			for _, d in item:GetDescendants() do if d:IsA("TextLabel") and d.Text ~= "" then table.insert(labels, d.Text) end end
-			local t = table.concat(labels, " ")
-			if t:find("FPS cap", 1, true) then addHelp(item, "FPS cap", "Переключает предел кадров по циклу доступных значений; Max означает отсутствие заданного числового лимита. Работает при включённом FPS unlock.")
-			elseif t:find("ESP update rate", 1, true) then addHelp(item, "ESP update rate", "Задаёт частоту обновления ESP-подписей, HP-баров и рангов. Доступные значения: 60, 30, 20 и 10 Гц. Меньшая частота снижает нагрузку.")
-			elseif t:find("Low-end preset", 1, true) then addHelp(item, "Low-end preset", "Отключает анимации и масштабирование по расстоянию, включает лимит 12 ближайших целей и устанавливает ESP 20 Гц.")
+	for _, h in pendingHelp do addHelp(h[1], h[2], h[3], h[4]) end
+	-- Добавляем справки ко всем стандартным настройкам и индексируем каждую карточку отдельно.
+	for _, pg in pages do
+		for _, item in pg:GetDescendants() do
+			if item:IsA("GuiObject") and item:GetAttribute("EnkaisySearchItem") == true then
+				local title = item:GetAttribute("EnkaisySearchTitle") or "Setting"
+				addHelp(item, title, item:GetAttribute("EnkaisyHelpRU"))
 			end
 		end
 	end
+	-- Кнопки и элементы, не создаваемые стандартными карточками.
+	for _, item in pages.Visual:GetChildren() do
+		if item:IsA("GuiObject") and not item:GetAttribute("EnkaisyHelpAdded") then
+			local labels = {}
+			for _, d in item:GetDescendants() do if d:IsA("TextLabel") and d.Text ~= "" then table.insert(labels, d.Text) end end
+			local t = table.concat(labels, " ")
+			if t:find("Low-end preset", 1, true) then addHelp(item, "Low-end preset") end
+		end
+	end
+	end -- Поиск и справки используют временные локальные данные; освобождаем регистры до обработчиков меню.
 
 	-- ===== События =====
 	movable(openBtn, openBtn, function() setOpen(true) end, function() clampGui(openBtn) end)
